@@ -379,11 +379,11 @@ function drawCountdown(ctx, world) {
   const isGreen = world.started;
   panel(ctx, 355, 31, 252, 64, 'rgba(19,15,29,.86)', 'rgba(255,225,186,.2)', 13);
   if (!isGreen) {
-    const number = Math.max(1, Math.ceil(world.countdown));
+    const number = Math.max(1, Math.ceil(world.countdown) - 1);
     text(ctx, 'LIGHTS OUT IN', 371, 54, 9, '#cdbacb', 850);
     text(ctx, String(number), 371, 84, 29, world.falseStart ? '#ff755c' : '#ffc45e', 900);
     for (let index = 0; index < 5; index++) {
-      ctx.fillStyle = index < 3 - Math.max(0, number - 1) ? '#ff755c' : 'rgba(255,239,222,.17)';
+      ctx.fillStyle = index < 3 - number ? '#ff755c' : 'rgba(255,239,222,.17)';
       ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = ctx.fillStyle === '#ff755c' ? 11 : 0;
       ctx.beginPath(); ctx.arc(440 + index * 29, 64, 9, 0, Math.PI * 2); ctx.fill();
     }

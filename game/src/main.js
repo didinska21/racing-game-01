@@ -135,7 +135,7 @@ function storeCompletedTrialLap(world, previousLaps) {
 
 function playRaceSounds(world, wasStarted) {
   if (!wasStarted && world.started) sound.green();
-  const countdownNumber = Math.max(0, Math.ceil(world.countdown));
+  const countdownNumber = Math.max(0, Math.ceil(world.countdown) - 1);
   if (!world.started && countdownNumber > 0 && countdownNumber < app.lastCountdown) sound.countdown();
   app.lastCountdown = countdownNumber;
   for (const event of world.events) {

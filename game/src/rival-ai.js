@@ -30,8 +30,8 @@ export function rivalControls(world, rival, dt) {
   const steerToward = ahead ? Math.sign(rival.lane - ahead.lane || (rival.id % 2 ? 1 : -1)) : 0;
   const laneTarget = clamp(rival.preferredLane + steerToward * rival.profile.aggression * 14, -28, 28);
   return {
-    throttle: rival.mistakeTime > 0 ? .24 : rival.speed < target ? .8 + rival.profile.skill * .2 : .34,
-    brake: rival.mistakeTime > 0 ? .55 : rival.speed > target + 12 ? .74 : 0,
+    throttle: rival.mistakeTime > 0 ? .5 : 1,
+    brake: rival.mistakeTime > 0 ? .25 : 0,
     steer: clamp((laneTarget - rival.lane) * .008 + rival.errorSide * rival.mistakeTime * .12, -.72, .72),
     handbrake: rival.mistakeTime > .5,
   };
