@@ -45,4 +45,11 @@ Eight selectable machines have distinct names, paint, body silhouettes and shown
 
 Races include a 3-2-1 light sequence, false-start penalty, off-track slowdown, tyre marks, drift smoke, visible contact sparks and a flash on the car that was hit. Boosts surge on-screen with a synthesized whoosh; collisions thud; an M-key mute switch controls the procedural engine and effects. Results show final times, gaps and championship points in a photo-finish board.
 
+## Staged screenshots
+
+- **01-cover.jpg** — Mid-race eight-car pack battle through the Foundry Hairpin on lap 2.
+- **02-straight.jpg** — Lap-2 pack through the mid-circuit S-bend with a real lap-1 time.
+- **03-finish.jpg** — Photo-finish results board from a round YOU won (P1, 15 points).
+- **04-practice.jpg** — Time Trial on Glasswing Pass with the saved-lap ghost chasing beside the player.
+
 All art is generated at runtime in `game/src/render.js` and `game/src/cars.js`; no image, font, audio or network asset is required. Open `game/index.html` through the included static server, or use a desktop browser at `http://127.0.0.1:8080` after running `node serve.ts`.

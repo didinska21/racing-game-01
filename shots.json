@@ -1,6 +1,6 @@
 [
   { "name": "01-cover.jpg", "query": "?shot=cover", "scene": "Pack battle through the Foundry Hairpin on lap two" },
-  { "name": "02-straight.jpg", "query": "?shot=straight", "scene": "Top-speed overtake on the Cinder Loop pit straight" },
-  { "name": "03-finish.jpg", "query": "?shot=finish", "scene": "Three-lap championship photo-finish results" },
-  { "name": "04-practice.jpg", "query": "?shot=practice", "scene": "Solo practice with racing line and braking zones" }
+  { "name": "02-straight.jpg", "query": "?shot=straight", "scene": "Lap-two pack fight through the mid-circuit S-bend with a real lap-one time" },
+  { "name": "03-finish.jpg", "query": "?shot=finish", "scene": "Championship photo-finish results with YOU winning round 1 (P1, 15 pts)" },
+  { "name": "04-practice.jpg", "query": "?shot=practice", "scene": "Time Trial ghost chase on Glasswing Pass — saved-lap ghost racing beside the player" }
 ]

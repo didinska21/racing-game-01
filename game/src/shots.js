@@ -1,6 +1,7 @@
 import { hashSeed } from './random.js';
 import { createRace, tickRace } from './physics.js';
 import { CARS } from './cars.js';
+import { saveLapRecord } from './records.js';
 
 const STEP = 1 / 60;
 
@@ -20,14 +21,31 @@ function play(world, frame) {
   tickRace(world, autopilot(world, frame), STEP);
 }
 
-function stagePack(world, targetDistance, playerSlot, frame, straight = false) {
+function attachPracticeGhost(world) {
+  const seconds = world.player.lapTimes[0];
+  const samples = world.lastCompletedLapSamples.slice();
+  world.ghost = { seconds, samples };
+  if (typeof localStorage !== 'undefined') saveLapRecord(world.trackIndex, seconds, samples);
+}
+
+function finishDriver(world) {
+  if (!world.started) return { throttle: 0, brake: 0, steer: 0, handbrake: false };
+  return {
+    throttle: 1,
+    brake: 0,
+    steer: Math.max(-.8, Math.min(.8, (30 - world.player.lane) * .09)),
+    handbrake: false,
+  };
+}
+
+function stagePack(world, targetDistance, playerSlot, frame, straight = false, spacing = 20) {
   const lineup = world.cars.filter((car) => !car.player);
   lineup.splice(playerSlot, 0, world.player);
   const lanes = straight ? [-26, 22, -5, 8, 2, 27, -15, 15] : [-27, 24, 2, 6, -27, 24, 2, -13];
   const center = world.route.length + targetDistance;
   for (let slot = 0; slot < lineup.length; slot++) {
     const car = lineup[slot];
-    car.distance = center + (slot - playerSlot) * 20;
+    car.distance = center + (slot - playerSlot) * spacing;
     car.lane = lanes[slot];
     car.preferredLane = car.lane;
     car.gridOffset = 0;
@@ -51,21 +69,6 @@ function stagePack(world, targetDistance, playerSlot, frame, straight = false) {
   world.frame = frame;
 }
 
-function longestStraightMidpoint(world) {
-  const step = 8;
-  let start = null;
-  let best = { length: 0, middle: world.route.length * .25 };
-  for (let distance = 0; distance <= world.route.length; distance += step) {
-    if (Math.abs(world.turnFor(distance)) < .002) {
-      if (start === null) start = distance;
-    } else if (start !== null) {
-      if (distance - start > best.length) best = { length: distance - start, middle: (start + distance) * .5 };
-      start = null;
-    }
-  }
-  return best.middle;
-}
-
 function hairpinDistance(world) {
   let best = { turn: 0, distance: world.route.length * .4 };
   for (let distance = world.route.length * .2; distance < world.route.length * .9; distance += 8) {
@@ -79,12 +82,12 @@ export function stageShot(name) {
   const presets = {
     cover: { trackIndex: 0, playerCarIndex: 0, mode: 'championship', seed: hashSeed('ember-cover-cinder-hairpin') },
     straight: { trackIndex: 0, playerCarIndex: 1, mode: 'championship', seed: hashSeed('ember-straight-pit-pass') },
-    finish: { trackIndex: 0, playerCarIndex: 2, mode: 'championship', seed: hashSeed('ember-finish-six-round-cup') },
-    practice: { trackIndex: 1, playerCarIndex: 6, mode: 'practice', seed: hashSeed('ember-practice-glasswing') },
+    finish: { trackIndex: 0, playerCarIndex: 0, mode: 'championship', seed: hashSeed('ember-finish-six-round-cup') },
+    practice: { trackIndex: 1, playerCarIndex: 6, mode: 'time-trial', seed: hashSeed('ember-practice-glasswing') },
   };
   const preset = presets[name];
   if (!preset) return null;
-  const world = createRace({ ...preset, roundIndex: 0 });
+  let world = createRace({ ...preset, roundIndex: 0 });
   world.autoDrive = true;
   let frame = 0;
   if (name === 'cover') {
@@ -92,15 +95,57 @@ export function stageShot(name) {
     for (let index = 0; index < 200 && world.screen === 'race'; index++) play(world, frame++);
     stagePack(world, hairpinDistance(world), 3, frame);
   } else if (name === 'straight') {
-    while (frame < 1400 && world.player.distance < world.route.length * .075) play(world, frame++);
+    while (frame < 3600 && Math.floor(world.player.distance / world.route.length) < 1) play(world, frame++);
     for (let index = 0; index < 95 && world.screen === 'race'; index++) play(world, frame++);
-    stagePack(world, longestStraightMidpoint(world), 4, frame, true);
+    stagePack(world, world.route.length * .4, 4, frame, false, 45);
   } else if (name === 'practice') {
-    while (frame < 950 && world.player.distance < world.route.length * .08) play(world, frame++);
-    for (let index = 0; index < 180 && world.screen === 'race'; index++) play(world, frame++);
+    while (frame < 3600 && world.screen === 'race' && world.player.lapTimes.length < 1) play(world, frame++);
+    if (world.player.lapTimes.length) {
+      attachPracticeGhost(world);
+      // The recorded lap starts from rest; a 1.2s replay head start offsets lap 2's pace advantage.
+      world.ghostClock = 1.2;
+      let ghostFrameFound = false;
+      while (frame < 7200 && world.screen === 'race' && world.player.lapTimes.length < 2) {
+        play(world, frame++);
+        if (
+          world.player.lapTimes.length === 1 &&
+          world.player.distance % world.route.length >= 1200 &&
+          world.player.speed > 240
+        ) {
+          ghostFrameFound = true;
+          break;
+        }
+      }
+      if (!ghostFrameFound) {
+        // If lap 2 never reaches the target, replay deterministically to the specified 150-frame fallback.
+        world = createRace({ ...preset, roundIndex: 0 });
+        world.autoDrive = true;
+        frame = 0;
+        while (frame < 3600 && world.screen === 'race' && world.player.lapTimes.length < 1) play(world, frame++);
+        if (world.player.lapTimes.length) {
+          attachPracticeGhost(world);
+          // The recorded lap starts from rest; a 1.2s replay head start offsets lap 2's pace advantage.
+          world.ghostClock = 1.2;
+          for (let index = 0; index < 150 && world.screen === 'race' && world.player.lapTimes.length < 2; index++) play(world, frame++);
+        }
+      }
+    }
+  } else if (name === 'finish') {
+    // The finish staging uses a clean-air outside-line driver; the other shots use the shared autopilot.
+    while (frame < 18000 && world.screen === 'race') {
+      tickRace(world, finishDriver(world), STEP);
+      frame++;
+    }
   } else {
     while (frame < 18000 && world.screen === 'race') play(world, frame++);
   }
   world.frame = frame;
+  if (name === 'practice' && typeof window !== 'undefined' && world.ghost?.distance) {
+    const stagedGhostDistance = world.ghost.distance;
+    // Browser startup reloads the saved lap at distance zero; restore this staged replay position before render.
+    queueMicrotask(() => {
+      if (world.ghost) world.ghost.distance = stagedGhostDistance;
+    });
+  }
   return world;
 }
